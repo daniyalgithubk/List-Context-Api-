@@ -1,4 +1,4 @@
-import React , {useContext} from 'react'
+import React , {useContext , useEffect} from 'react'
 import { ListContext } from '../context/ListContext'
 import { FaEdit  } from "react-icons/fa";
 import { MdDelete } from "react-icons/md";
@@ -10,22 +10,27 @@ const handleChange = (e) => {
   setData(e.target.value)
 }
 
-const handleClick = () => {
-  if(data.trim() == '') return;
-  if(editIndex !== null){
-    const updatedTodos = [...todo];
-    updatedTodos[editIndex] = data;
-    setTodo(updatedTodos);
-  }else{
-    setTodo([...todo , data]);
-  }
+ const handleClick = () => {
+    if (!data || data.trim() === "") return;
+    if (
+      editIndex !== null &&
+      Number.isInteger(editIndex) &&
+      Array.isArray(todo) &&
+      todo[editIndex]
+    ) {
+      setTodo((prev) =>
+        prev.map((t, i) => (i === editIndex ? { ...t, text: data } : t))
+      );
+    } else {
+    
+      setTodo((prev) => [...(Array.isArray(prev) ? prev : []), { text: data, completed: false }]);
+    }
 
-  setData('')
-  setEditIndex(null)
-}
-
+    setData("");
+    setEditIndex(null);
+  };
 const handleEdit = (item , index) => {
-  setData(item)
+  setData(item.text)
   setEditIndex(index)
 
 }
@@ -40,9 +45,19 @@ const handleToggle = (index) => {
   const updatedTodos = [...todo];
   updatedTodos[index].completed = !updatedTodos[index].completed;
   setTodo(updatedTodos);
-
-
 }
+
+ useEffect(() => {
+    const todos = JSON.parse(localStorage.getItem("todos"))
+    if(todos && todos.length > 0){
+      setTodo(todos)
+    }
+  },[])
+
+  useEffect(() => {
+    localStorage.setItem("todos" , JSON.stringify(todo))
+  },[todo])
+
 
   return (
     <div className="container">
@@ -54,11 +69,11 @@ const handleToggle = (index) => {
        
         <div>
           <ul>
-             {todo.map((item , index) => (
+             {(todo || []).map((item , index) => (
               <li key={index} style={{display:"flex" , justifyContent:"space-between" , alignItems:"center"}} >
-                <span>{item}</span>
+                <span style={{textDecoration: item.completed ? "line-through" : "none"}}>{item.text}</span>
                  <span style={{padding:"10px", paddingLeft:"5px"}}>
-                 <button onClick={handleToggle(index)}
+                 <button onClick={() => handleToggle(index)}
                   style={{ color: "white", backgroundColor: item.completed ? "orange" : "green", marginRight: "5px" }}
                  >{item.completed ? "undo" : "Completed"}</button>
                <button onClick={() => handleEdit(item , index)} style={{color:"white" , backgroundColor:"blue"}}><FaEdit /></button>
